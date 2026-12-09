@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17110d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Dialed-In Scale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1ea;--surface:#fffdf9;--surface-2:#efe7dc;--ink:#2a1d14;--ink-2:#6d5a4b;--ink-3:#9c8a7a;--line:#e2d6c7;--accent:#b5532a;--accent-ink:#fff;--accent-soft:#f6e1d4;--good:#3c7a4a;--warn:#b07a16;--bad:#a63a2e;--shadow:0 1px 2px rgba(42,29,20,.06),0 8px 24px rgba(42,29,20,.06);--display:"Fraunces",Georgia,serif;--body:"Instrument Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#17110d;--surface:#211913;--surface-2:#2b211a;--ink:#f3e9df;--ink-2:#c3b1a1;--ink-3:#8c7a6b;--line:#3a2e25;--accent:#e07a48;--accent-ink:#1a110b;--accent-soft:#3b2519;--good:#6fbf7f;--warn:#e0b04f;--bad:#e5786b;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+.app{max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px}
+.brand{font-family:var(--display);font-weight:700;font-size:24px;line-height:1}
+.brand small{display:block;font-family:var(--body);font-weight:600;font-size:11px;color:var(--ink-3);letter-spacing:.08em;text-transform:uppercase;margin-top:5px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);font-size:12px;font-weight:600}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3)}.pill.on .dot{background:var(--good)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--surface);padding:10px 14px;border-radius:12px;font-weight:600;cursor:pointer;min-height:46px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--ink-2)}
+.btn.sm{min-height:34px;padding:6px 10px;font-size:13px}
+.btn.big{flex:1;min-height:56px;font-size:17px}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.spacer{flex:1}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin:10px 0 12px}
+.big .v{font-family:var(--mono);font-weight:600;font-size:clamp(30px,11vw,56px);line-height:1;letter-spacing:-.02em}
+.big .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:700;margin-top:6px}
+.ratio{font-family:var(--mono);font-size:13px;color:var(--ink-2)}
+.target{height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden;margin:4px 0 12px}.target i{display:block;height:100%;background:var(--accent);width:0}
+canvas{width:100%;height:200px;display:block;background:var(--surface-2);border-radius:12px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--ink-2)}
+label.c{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);grid-column:1/-1}
+input[type=text],input[type=number]{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;outline:none}
+input:focus{border-color:var(--accent)}
+.unit{position:relative}.unit input{padding-right:36px}.unit span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--ink-3);font-size:12px}
+.note{font-size:13px;color:var(--ink-2);background:var(--surface-2);padding:10px 12px;border-radius:10px;margin:10px 0 0}
+.note.err{background:color-mix(in srgb,var(--bad) 14%,var(--surface));color:var(--ink)}
+.note.ok{background:color-mix(in srgb,var(--good) 16%,var(--surface));color:var(--ink)}
+h2{font-family:var(--display);font-size:19px;margin:6px 0 10px}
+.hist{list-style:none;margin:0;padding:0}.hist li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-family:var(--mono);font-size:13px}
+.hist li:first-child{border-top:0}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;display:inline-block}@keyframes sp{to{transform:rotate(360deg)}}
+.muted{color:var(--ink-3)}
+details summary{cursor:pointer;font-size:13px;color:var(--ink-3)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12px;margin:8px 0 0}dt{color:var(--ink-3)}dd{margin:0;font-family:var(--mono);word-break:break-all}
+textarea{width:100%;min-height:70px;font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface-2);color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><div class="brand">Dialed-In<small>Scale</small></div><span class="pill" id="pill"><span class="dot"></span><span id="pillTxt">Not connected</span></span></header>
+
+  <div class="card">
+    <div class="row"><button class="btn primary" id="connect">Connect Bookoo</button><button class="btn ghost sm" id="disconnect" hidden>Disconnect</button><span class="spacer"></span><button class="btn ghost sm" id="demo">Demo</button></div>
+    <div id="msg"></div>
+    <div class="big"><div><div class="v" id="lvW">0.0</div><div class="k">grams</div></div><div><div class="v" id="lvT">0.0</div><div class="k">seconds</div></div><div><div class="v" id="lvF">0.0</div><div class="k">g / sec</div></div></div>
+    <div class="row ratio" style="justify-content:space-between"><span id="lvR">Ratio –</span><span id="lvTgt"></span></div>
+    <div class="target"><i id="lvBar"></i></div>
+    <canvas id="chart"></canvas>
+    <div class="row" style="margin-top:12px" id="controls"></div>
+    <div id="result"></div>
+  </div>
+
+  <div class="card">
+    <h2>Recipe</h2>
+    <div class="fields">
+      <label class="f" style="grid-column:1/-1">Bean (optional label)<input type="text" id="bean" placeholder="e.g. SEY Kamwangi"></label>
+      <label class="f">Dose<span class="unit"><input type="number" inputmode="decimal" step=".1" id="dose"><span>g</span></span></label>
+      <label class="f">Target ratio<span class="unit"><input type="number" inputmode="decimal" step=".1" id="ratio"><span>×</span></span></label>
+      <label class="f">Grind<input type="text" id="grind"></label>
+      <label class="f">Water temp<span class="unit"><input type="number" inputmode="decimal" step=".5" id="temp"><span>°C</span></span></label>
+      <label class="c"><input type="checkbox" id="auto"> Start the timer at the first drops (otherwise press Start with the pump)</label>
+      <label class="c"><input type="checkbox" id="autoStop"> Stop automatically when the cup stops gaining weight</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Recent pulls</h2>
+    <p class="muted" style="font-size:13px;margin:-4px 0 8px">Tap Copy, then in Dialed-In choose Pull → Import pull and paste.</p>
+    <ul class="hist" id="hist"></ul>
+  </div>
+
+  <details class="card"><summary>Bluetooth diagnostics</summary><dl id="diag"></dl></details>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+const fx = (v, d = 1) => v == null || !Number.isFinite(+v) ? "–" : (+v).toFixed(d);
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const settings = Object.assign({ dose: 18, ratio: 2, grind: "", temp: 93, bean: "", auto: true, autoStop: true }, LS.get("dis.settings", {}));
+let history = LS.get("dis.history", []);
+const saveSettings = () => LS.set("dis.settings", settings);
+
+// ---- shot code shared with the Dialed-In app ----
+function encodeShot(s) {
+  const bytes = new TextEncoder().encode(JSON.stringify(s)); let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
+  return "DIALEDIN1:" + btoa(bin);
+}
+
+// ---- diagnostics ----
+const D = { step: "idle", error: "", packets: 0, lastPacket: "", avail: "…" };
+function diag() {
+  const rows = [["Page", window.top === window ? "top-level" : "embedded"], ["Secure (https)", String(window.isSecureContext)], ["navigator.bluetooth", navigator.bluetooth ? "present" : "missing"], ["Adapter available", D.avail], ["Step", D.step], ["Last error", D.error || "none"], ["Packets from scale", String(D.packets)], ["Last packet", D.lastPacket || "–"], ["Browser", navigator.userAgent]];
+  $("#diag").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+}
+(async () => { try { D.avail = navigator.bluetooth?.getAvailability ? String(await navigator.bluetooth.getAvailability()) : "n/a"; } catch (e) { D.avail = "error"; } diag(); })();
+
+function msg(html, kind = "") { $("#msg").innerHTML = html ? `<p class="note ${kind}">${html}</p>` : ""; }
+
+// ---- Bookoo Themis / Themis Mini: service 0x0FFE, notify 0xFF11, write 0xFF12 ----
+const Scale = {
+  dev: null, cmd: null, connected: false, name: "", weight: 0, flow: 0, battery: null,
+  async connect() {
+    D.step = "opening device picker"; diag();
+    const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [0x0ffe] });
+    this.dev = dev; this.name = dev.name || "Bookoo"; D.step = "picked " + this.name + ", connecting"; diag();
+    dev.addEventListener("gattserverdisconnected", () => { this.connected = false; this.cmd = null; D.step = "disconnected"; diag(); sync(); msg("Scale disconnected."); });
+    const server = await dev.gatt.connect();
+    D.step = "finding service 0x0FFE"; diag();
+    let svc; try { svc = await server.getPrimaryService(0x0ffe); } catch { try { dev.gatt.disconnect(); } catch {} const e = new Error(`"${this.name}" isn't a Bookoo scale. Pick the device whose name starts with BOOKOO.`); e.name = "NotBookoo"; throw e; }
+    const data = await svc.getCharacteristic(0xff11);
+    try { this.cmd = await svc.getCharacteristic(0xff12); } catch { this.cmd = null; }
+    data.addEventListener("characteristicvaluechanged", e => this.onData(e.target.value));
+    D.step = "starting notifications"; diag();
+    await data.startNotifications();
+    this.connected = true; D.step = "connected"; diag(); sync();
+  },
+  disconnect() { try { this.dev?.gatt?.disconnect(); } catch {} this.connected = false; sync(); },
+  onData(dv) {
+    D.packets++; D.lastPacket = [...new Uint8Array(dv.buffer, dv.byteOffset, Math.min(dv.byteLength, 20))].map(x => x.toString(16).padStart(2, "0")).join(" "); if (D.packets % 10 === 1) diag();
+    if (dv.byteLength < 13 || dv.getUint8(0) !== 0x03 || dv.getUint8(1) !== 0x0b) return;
+    const w = (dv.getUint8(6) === 0x2d ? -1 : 1) * ((dv.getUint8(7) << 16) | (dv.getUint8(8) << 8) | dv.getUint8(9)) / 100;
+    const f = (dv.getUint8(10) === 0x2d ? -1 : 1) * ((dv.getUint8(11) << 8) | dv.getUint8(12)) / 100;
+    if (dv.byteLength > 13) this.battery = dv.getUint8(13);
+    this.weight = w; Pull.onSample(w, f);
+  },
+  async send(bytes) { if (!this.cmd) return false; const b = new Uint8Array(bytes); try { this.cmd.writeValueWithoutResponse ? await this.cmd.writeValueWithoutResponse(b) : await this.cmd.writeValue(b); return true; } catch { try { await this.cmd.writeValue(b); return true; } catch { return false; } } },
+  tare() { return this.send([0x03, 0x0a, 0x01, 0x00, 0x00, 0x08]); },
+  timerStart() { return this.send([0x03, 0x0a, 0x04, 0x00, 0x00, 0x0d]); },
+  timerStop() { return this.send([0x03, 0x0a, 0x05, 0x00, 0x00, 0x0c]); },
+  timerReset() { return this.send([0x03, 0x0a, 0x06, 0x00, 0x00, 0x0f]); },
+};
+
+const Pull = {
+  state: "idle", t0: 0, pts: [], firstDrip: null, stableSince: null, peakFlow: 0, lastW: 0, endT: null, sim: null, raf: 0, result: null,
+  now() { return (performance.now() - this.t0) / 1000; },
+  async arm() { this.reset(); await Scale.tare(); this.state = "armed"; sync(); },
+  async start() { if (this.state === "running") return; if (this.state !== "armed") { this.reset(); await Scale.tare(); } this.t0 = performance.now(); this.state = "running"; this.pts = [[0, Math.max(0, Scale.weight), 0]]; Scale.timerReset().then(() => Scale.timerStart()); const loop = () => { if (this.state !== "running") return; live(); this.raf = requestAnimationFrame(loop); }; this.raf = requestAnimationFrame(loop); sync(); },
+  stop() { if (this.state !== "running") return; if (this.endT == null) this.endT = this.now(); this.state = "done"; cancelAnimationFrame(this.raf); Scale.timerStop(); this.stopSim(); this.finish(); sync(); },
+  reset() { cancelAnimationFrame(this.raf); this.state = "idle"; this.pts = []; this.firstDrip = null; this.stableSince = null; this.peakFlow = 0; this.lastW = 0; this.endT = null; this.result = null; sync(); },
+  onSample(w, scaleFlow) {
+    if (this.state === "armed" && settings.auto && w > 0.5) this.start();
+    if (this.state !== "running") { live(); return; }
+    const t = this.now();
+    const back = this.pts.filter(p => t - p[0] <= 1.2), p0 = back[0] || this.pts[this.pts.length - 1];
+    const est = p0 && t - p0[0] > .3 ? (w - p0[1]) / (t - p0[0]) : 0;
+    const flow = Number.isFinite(scaleFlow) && Math.abs(scaleFlow) > 0 ? scaleFlow : Math.max(0, est);
+    if (this.firstDrip == null && w > 0.3) this.firstDrip = t;
+    this.peakFlow = Math.max(this.peakFlow, flow);
+    const last = this.pts[this.pts.length - 1];
+    if (!last || t - last[0] >= 0.2) this.pts.push([+t.toFixed(2), +w.toFixed(1), +Math.max(0, flow).toFixed(2)]);
+    if (settings.autoStop && w > 5 && t > 8) {
+      if (Math.abs(w - this.lastW) < 0.15 && flow < 0.25) { if (this.stableSince == null) this.stableSince = t; else if (t - this.stableSince > 2.5) { this.endT = this.stableSince; this.stop(); } }
+      else this.stableSince = null;
+    }
+    this.lastW = w; Scale.weight = w; Scale.flow = flow; live();
+  },
+  finish() {
+    const end = this.endT ?? (this.pts[this.pts.length - 1]?.[0] || 0);
+    const y = this.pts.length ? this.pts[this.pts.length - 1][1] : Scale.weight;
+    let curve = this.pts; if (curve.length > 160) { const k = Math.ceil(curve.length / 160); curve = curve.filter((_, i) => i % k === 0 || i === curve.length - 1); }
+    const r = { v: 1, at: Date.now(), time: +end.toFixed(1), yield: +y.toFixed(1), dose: num(settings.dose), grind: settings.grind || "", temp: num(settings.temp), bean: settings.bean || "", peakFlow: +this.peakFlow.toFixed(2), firstDrip: this.firstDrip != null ? +this.firstDrip.toFixed(1) : null, curve, demo: !!this.sim || undefined };
+    this.result = r;
+    if (!r.demo) { history = [r, ...history].slice(0, 20); LS.set("dis.history", history); }
+    renderHist();
+  },
+  startSim() {
+    this.stopSim(); this.reset(); this.simW = 0; const tgt = (num(settings.dose) || 18) * (num(settings.ratio) || 2); let t = 0; this.state = "armed";
+    this.sim = setInterval(() => { t += .1; const f = t < 6 ? 0 : t < 9 ? (t - 6) * .6 : t < 26 ? 1.8 + Math.sin(t / 3) * .3 : Math.max(0, 1.8 - (t - 26) * .9); if (this.simW < tgt + .8) this.simW += f * .1 + (Math.random() - .5) * .03; const auto = settings.auto; settings.auto = true; this.onSample(Math.max(0, this.simW), null); settings.auto = auto; if (t > 40) this.stopSim(); }, 100);
+    sync();
+  },
+  stopSim() { clearInterval(this.sim); this.sim = null; }
+};
+
+// ---- UI ----
+function sync() {
+  const c = Scale.connected, s = Pull.state;
+  $("#pill").classList.toggle("on", c); $("#pillTxt").textContent = c ? Scale.name + (Scale.battery != null ? ` · ${Scale.battery}%` : "") : Pull.sim ? "Demo" : "Not connected";
+  $("#connect").hidden = c; $("#disconnect").hidden = !c;
+  const B = [];
+  if (s === "idle") B.push(`<button class="btn" data-a="tare" ${c ? "" : "disabled"}>Tare</button>`, `<button class="btn big" data-a="arm" ${c ? "" : "disabled"}>Arm</button>`, `<button class="btn primary big" data-a="start" ${c ? "" : "disabled"}>Start</button>`);
+  if (s === "armed") B.push(`<span class="row" style="color:var(--ink-2);font-size:14px"><span class="spin"></span>Tared, waiting for first drops…</span>`, `<span class="spacer"></span>`, `<button class="btn" data-a="reset">Cancel</button>`, `<button class="btn primary" data-a="start">Start now</button>`);
+  if (s === "running") B.push(`<button class="btn primary big" data-a="stop">Stop</button>`);
+  if (s === "done") B.push(`<button class="btn" data-a="reset">New pull</button>`, `<button class="btn primary big" data-a="copy">Copy shot for Dialed-In</button>`);
+  $("#controls").innerHTML = B.join("");
+  const r = Pull.result;
+  $("#result").innerHTML = s === "done" && r ? `<p class="note ok"><b>${fx(r.yield)} g in ${fx(r.time)} s</b>${r.dose ? ` · ratio 1:${(r.yield / r.dose).toFixed(2)}` : ""}${r.firstDrip ? ` · first drops ${fx(r.firstDrip)} s` : ""}${r.demo ? " · demo, not saved" : ""}</p>` : "";
+  live();
+}
+let lastDraw = 0;
+function live() {
+  const run = Pull.state === "running", done = Pull.state === "done";
+  const w = run ? Scale.weight : done ? (Pull.result?.yield ?? 0) : Scale.weight;
+  $("#lvW").textContent = fx(w); $("#lvT").textContent = fx(run ? Pull.now() : done ? Pull.result?.time : 0); $("#lvF").textContent = fx(run ? Scale.flow : 0);
+  const dose = num(settings.dose), tgt = dose && num(settings.ratio) ? dose * settings.ratio : null;
+  $("#lvR").textContent = dose && w > 0 ? "Ratio 1:" + (w / dose).toFixed(2) : "Ratio –"; $("#lvTgt").textContent = tgt ? `Target ${fx(tgt)} g` : "";
+  $("#lvBar").style.width = tgt ? Math.min(100, w / tgt * 100) + "%" : "0";
+  const n = performance.now(); if (run && n - lastDraw < 120) return; lastDraw = n; draw(tgt);
+}
+function draw(tgt) {
+  const c = $("#chart"), dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight; c.width = W * dpr; c.height = H * dpr;
+  const g = c.getContext("2d"); g.scale(dpr, dpr);
+  const pts = Pull.pts, pad = { l: 34, r: 34, t: 10, b: 22 };
+  let tMax = 35, wMax = tgt ? tgt * 1.15 : 45, fMax = 4; pts.forEach(p => { tMax = Math.max(tMax, p[0]); wMax = Math.max(wMax, p[1] * 1.05); fMax = Math.max(fMax, p[2] * 1.1); });
+  const X = t => pad.l + t / tMax * (W - pad.l - pad.r), Y = w => H - pad.b - w / wMax * (H - pad.t - pad.b), YF = f => H - pad.b - f / fMax * (H - pad.t - pad.b);
+  g.strokeStyle = css("--line"); g.fillStyle = css("--ink-3"); g.font = "11px " + css("--mono"); g.lineWidth = 1;
+  for (let t = 0; t <= tMax; t += 5) { g.beginPath(); g.moveTo(X(t), pad.t); g.lineTo(X(t), H - pad.b); g.stroke(); g.fillText(t + "s", X(t) - 6, H - 6); }
+  for (let w = 0; w <= wMax; w += 10) { g.beginPath(); g.moveTo(pad.l, Y(w)); g.lineTo(W - pad.r, Y(w)); g.stroke(); g.fillText(w + "g", 2, Y(w) + 4); }
+  for (let f = 0; f <= fMax; f += 2) g.fillText(f + "g/s", W - pad.r + 2, YF(f) + 4);
+  if (tgt) { g.setLineDash([4, 4]); g.strokeStyle = css("--ink-2"); g.beginPath(); g.moveTo(pad.l, Y(tgt)); g.lineTo(W - pad.r, Y(tgt)); g.stroke(); g.setLineDash([]); }
+  if (!pts.length) return;
+  g.strokeStyle = css("--accent"); g.lineWidth = 2.5; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke();
+  g.globalAlpha = .55; g.setLineDash([3, 3]); g.lineWidth = 1.5; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(X(p[0]), YF(p[2])) : g.moveTo(X(p[0]), YF(p[2]))); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+}
+function renderHist() {
+  $("#hist").innerHTML = history.length ? history.map((h, i) => `<li><span>${new Date(h.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span><span class="spacer"></span><span>${fx(h.dose)}→${fx(h.yield)}g · ${fx(h.time, 0)}s</span><button class="btn sm" data-copy="${i}">Copy</button></li>`).join("") : `<li class="muted" style="font-family:var(--body)">No pulls yet.</li>`;
+}
+async function copyShot(r, btn) {
+  const code = encodeShot(r);
+  let ok = false; try { await navigator.clipboard.writeText(code); ok = true; } catch {}
+  if (!ok) { try { const ta = document.createElement("textarea"); ta.value = code; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch {} }
+  if (ok) { if (btn) { const t = btn.textContent; btn.textContent = "Copied ✓"; setTimeout(() => btn.textContent = t, 1800); } msg("Copied. In Dialed-In, open Pull → Import pull and paste.", "ok"); }
+  else msg(`Couldn't copy automatically. Select this text and copy it:<textarea readonly>${esc(code)}</textarea>`, "err");
+}
+
+// ---- events ----
+$("#connect").onclick = async () => {
+  msg("");
+  if (!navigator.bluetooth) { msg("This browser has no Web Bluetooth. On iPhone use Bluefy; on Android, Mac or Windows use Chrome or Edge.", "err"); D.error = "navigator.bluetooth missing"; diag(); return; }
+  Pull.stopSim(); const b = $("#connect"); b.disabled = true; b.innerHTML = `<span class="spin"></span> Looking for devices…`; const t0 = performance.now();
+  try { await Scale.connect(); msg(""); }
+  catch (e) {
+    const n = e?.name, m = String(e?.message || ""), ms = Math.round(performance.now() - t0); D.error = `${n}: ${m} (${ms} ms)`; D.step = "failed"; diag();
+    if (n === "NotBookoo") msg(esc(m), "err");
+    else if (n === "NotFoundError" && /cancel/i.test(m)) msg(ms < 1500 ? "The browser closed the device list without showing it. Check that Bluetooth is on and this browser is allowed to use it (iPhone: Settings → Privacy & Security → Bluetooth)." : "No device was chosen.", "err");
+    else if (n === "NotFoundError") msg("No device was chosen. Wake the scale and close the Bookoo app so it lets go of the scale.", "err");
+    else if (n === "NetworkError") msg("The scale dropped the connection. Turn it off and on, then try again.", "err");
+    else msg("Couldn't connect: " + esc(m || n), "err");
+  } finally { b.disabled = false; b.textContent = "Connect Bookoo"; sync(); }
+};
+$("#disconnect").onclick = () => Scale.disconnect();
+$("#demo").onclick = () => { msg("Demo: a simulated pull. It isn't saved to Recent pulls.", ""); Pull.startSim(); };
+$("#controls").onclick = async e => {
+  const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
+  if (a === "tare") await Scale.tare();
+  if (a === "arm") await Pull.arm();
+  if (a === "start") await Pull.start();
+  if (a === "stop") { Pull.endT = Pull.now(); Pull.stop(); }
+  if (a === "reset") { Pull.stopSim(); Pull.reset(); msg(""); }
+  if (a === "copy" && Pull.result) copyShot(Pull.result, e.target.closest("button"));
+};
+$("#hist").onclick = e => { const i = e.target.dataset.copy; if (i != null) copyShot(history[+i], e.target); };
+for (const k of ["dose", "ratio", "grind", "temp", "bean"]) { const el = $("#" + k); el.value = settings[k] ?? ""; el.oninput = () => { settings[k] = el.type === "number" ? num(el.value) : el.value; saveSettings(); live(); }; }
+for (const k of ["auto", "autoStop"]) { const el = $("#" + k); el.checked = !!settings[k]; el.onchange = () => { settings[k] = el.checked; saveSettings(); }; }
+addEventListener("resize", () => live());
+renderHist(); diag(); sync();
+})();
+</script>
+</body>
+</html>
