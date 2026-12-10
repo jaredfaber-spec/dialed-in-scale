@@ -124,14 +124,14 @@ const Scale = {
   dev: null, cmd: null, connected: false, name: "", weight: 0, flow: 0, battery: null,
   async connect() {
     D.step = "opening device picker"; diag();
-    const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [0x0ffe] });
+    const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ["00000ffe-0000-1000-8000-00805f9b34fb"] });
     this.dev = dev; this.name = dev.name || "Bookoo"; D.step = "picked " + this.name + ", connecting"; diag();
     dev.addEventListener("gattserverdisconnected", () => { this.connected = false; this.cmd = null; D.step = "disconnected"; diag(); sync(); msg("Scale disconnected."); });
     const server = await dev.gatt.connect();
     D.step = "finding service 0x0FFE"; diag();
-    let svc; try { svc = await server.getPrimaryService(0x0ffe); } catch { try { dev.gatt.disconnect(); } catch {} const e = new Error(`"${this.name}" isn't a Bookoo scale. Pick the device whose name starts with BOOKOO.`); e.name = "NotBookoo"; throw e; }
-    const data = await svc.getCharacteristic(0xff11);
-    try { this.cmd = await svc.getCharacteristic(0xff12); } catch { this.cmd = null; }
+    let svc; try { svc = await server.getPrimaryService("00000ffe-0000-1000-8000-00805f9b34fb"); } catch { try { dev.gatt.disconnect(); } catch {} const e = new Error(`"${this.name}" isn't a Bookoo scale. Pick the device whose name starts with BOOKOO.`); e.name = "NotBookoo"; throw e; }
+    const data = await svc.getCharacteristic("0000ff11-0000-1000-8000-00805f9b34fb");
+    try { this.cmd = await svc.getCharacteristic("0000ff12-0000-1000-8000-00805f9b34fb"); } catch { this.cmd = null; }
     data.addEventListener("characteristicvaluechanged", e => this.onData(e.target.value));
     D.step = "starting notifications"; diag();
     await data.startNotifications();
