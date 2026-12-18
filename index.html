@@ -235,9 +235,24 @@ function draw(tgt) {
   g.globalAlpha = .55; g.setLineDash([3, 3]); g.lineWidth = 1.5; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(X(p[0]), YF(p[2])) : g.moveTo(X(p[0]), YF(p[2]))); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
 }
 function renderHist() {
-  $("#hist").innerHTML = history.length ? history.map((h, i) => `<li><span>${new Date(h.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span><span class="spacer"></span><span>${fx(h.dose)}→${fx(h.yield)}g · ${fx(h.time, 0)}s</span><button class="btn sm" data-copy="${i}">Copy</button></li>`).join("") : `<li class="muted" style="font-family:var(--body)">No pulls yet.</li>`;
+  $("#hist").innerHTML = history.length ? history.map((h, i) => `<li><span>${new Date(h.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span><span class="spacer"></span><span>${junkWhy(h) ? "⚠ " : ""}${fx(h.dose)}→${fx(h.yield)}g · ${fx(h.time, 0)}s</span><button class="btn sm" data-copy="${i}">Copy</button></li>`).join("") : `<li class="muted" style="font-family:var(--body)">No pulls yet.</li>`;
+}
+// A pull that is clearly not an espresso shot (cup bump, tare, aborted start) gets a warning first.
+function junkWhy(r) {
+  if (!r || r.demo) return "";
+  const y = +r.yield || 0, t = +r.time || 0;
+  if (y < 5) return `only ${fx(y)} g came out`;
+  if (t < 8) return `it ran just ${fx(t)} s`;
+  if (r.dose && y / r.dose < 0.8) return `the yield is below the dose (${fx(y)} g from ${fx(r.dose)} g)`;
+  return "";
 }
 async function copyShot(r, btn) {
+  const why = junkWhy(r);
+  if (why && !(btn && btn.dataset.force === "1")) {
+    if (btn) { btn.dataset.force = "1"; btn.dataset.label = btn.dataset.label || btn.textContent; btn.textContent = "Copy anyway"; setTimeout(() => { if (btn.dataset.force === "1") { btn.dataset.force = ""; btn.textContent = btn.dataset.label; } }, 8000); }
+    msg(`This doesn't look like a shot: ${why}. It was probably a cup bump or a stray start. Tap Copy anyway if it's real, or pull again.`, "err"); return;
+  }
+  if (btn) { btn.dataset.force = ""; if (btn.dataset.label) btn.textContent = btn.dataset.label; }
   const code = encodeShot(r);
   let ok = false; try { await navigator.clipboard.writeText(code); ok = true; } catch {}
   if (!ok) { try { const ta = document.createElement("textarea"); ta.value = code; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch {} }
